@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { io } from "socket.io-client";
-import axios from "axios";
+
 
 import GeoMap from "./components/geomap";
 import ThreatChart from "./components/threatchart";
