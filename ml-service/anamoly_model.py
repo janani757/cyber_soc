@@ -1,24 +1,38 @@
+import pickle
 import numpy as np
-import joblib
-from tensorflow.keras.models import load_model
 
-model = load_model("autoencoder.h5")
-scaler = joblib.load("scaler.save")
+# Load trained ML model
+with open("model.pkl", "rb") as f:
+    model = pickle.load(f)
 
-THRESHOLD = 0.02  # anomaly cutoff
 
 def detect_anomaly(features):
     """
-    features = [packet_size, login_attempts, request_rate, geo_risk]
+    features = [packet_size, duration, ports, flags]
     """
 
-    X = scaler.transform([features])
-    recon = model.predict(X, verbose=0)
+    try:
+        arr = np.array(features, dtype=float).reshape(1, -1)
 
-    error = np.mean(np.square(X - recon))
+        prediction = model.predict(arr)[0]
 
-    return {
-        "anomaly_score": float(error),
-        "is_anomaly": error > THRESHOLD,
-        "risk": "HIGH" if error > THRESHOLD else "LOW"
-    }
+        confidence = None
+
+        if hasattr(model, "predict_proba"):
+            confidence = float(max(model.predict_proba(arr)[0]))
+
+        return {
+            "prediction": "MALICIOUS" if prediction == 1 else "SAFE",
+            "confidence": confidence,
+            "is_anomaly": prediction == 1,
+            "risk": "HIGH" if prediction == 1 else "LOW"
+        }
+
+    except Exception as e:
+        return {
+            "prediction": "ERROR",
+            "confidence": None,
+            "is_anomaly": False,
+            "risk": "UNKNOWN",
+            "error": str(e)
+        }

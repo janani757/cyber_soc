@@ -3,6 +3,7 @@ from flask_cors import CORS
 from flask_socketio import SocketIO
 import random
 import time
+import os
 
 from co_pilot import analyze_incident
 from anomaly_model import detect_anomaly
@@ -83,4 +84,10 @@ def handle_connect():
 # START SERVER
 # ----------------------------
 if __name__ == "__main__":
-    socketio.run(app, host="0.0.0.0", port=8000, debug=True)
+    PORT = int(os.environ.get("PORT", 8000))
+    socketio.run(
+        app,
+        host="0.0.0.0",
+        port=PORT,
+        debug=False
+    )

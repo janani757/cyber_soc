@@ -1,8 +1,8 @@
-flask
-flask-cors
-flask-socketio
-flask-jwt-extended
-flask-sqlalchemy
-pandas
-psycopg2-binary
+Flask
+Flask-Cors
+Flask-SocketIO
 eventlet
+numpy
+scikit-learn
+joblib
+python-dotenv
