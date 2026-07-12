@@ -1,0 +1,33 @@
+body {
+  background: #050505;
+  color: #00ffcc;
+  font-family: monospace;
+}
+
+.dashboard {
+  padding: 20px;
+}
+
+h1 {
+  text-align: center;
+  color: red;
+}
+
+.grid {
+  display: flex;
+  gap: 20px;
+}
+
+.card {
+  background: #111;
+  padding: 15px;
+  border-radius: 10px;
+  margin: 10px;
+}
+
+.chat-box {
+  height: 200px;
+  overflow: auto;
+  background: black;
+  padding: 10px;
+}

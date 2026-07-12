@@ -1,0 +1,24 @@
+import { useState } from "react";
+import axios from "axios";
+
+export default function ChatCopilot() {
+  const [msg, setMsg] = useState("");
+  const [reply, setReply] = useState("");
+
+  const ask = async () => {
+    const res = await axios.post("http://localhost:8000/analyze", {
+      question: msg
+    });
+
+    setReply(JSON.stringify(res.data.insight));
+  };
+
+  return (
+    <div>
+      <h3>AI Copilot</h3>
+      <input onChange={(e) => setMsg(e.target.value)} />
+      <button onClick={ask}>Ask</button>
+      <pre>{reply}</pre>
+    </div>
+  );
+}
