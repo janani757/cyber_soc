@@ -1,16 +1,12 @@
+
 import axios from "axios";
 
-const baseURL = (
-  process.env.REACT_APP_API_URL ||
-  "https://cyber-soc-1.onrender.com"
-).replace(/\/+$/, "");
-
 const API = axios.create({
-  baseURL,
-  timeout: 30000,
+  baseURL: "https://cyber-soc-1-ixgr.onrender.com",
   headers: {
-    "Content-Type": "application/json"
-  }
+    "Content-Type": "application/json",
+  },
+  timeout: 120000,
 });
 
 export default API;
