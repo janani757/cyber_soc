@@ -1,8 +1,9 @@
-import { useState } from "react";
+﻿import { useState } from "react";
 import API from "../services/api";
 
 export default function AnomalyDetector() {
   const [form, setForm] = useState({
+    ip: "",
     dur: 1,
     spkts: 10,
     dpkts: 10,
@@ -15,13 +16,20 @@ export default function AnomalyDetector() {
   const [loading, setLoading] = useState(false);
 
   const handleChange = (event) => {
+    const { name, value } = event.target;
+
     setForm((previous) => ({
       ...previous,
-      [event.target.name]: Number(event.target.value)
+      [name]: name === "ip" ? value : value === "" ? "" : Number(value)
     }));
   };
 
   const detect = async () => {
+    if (!form.ip.trim()) {
+      setResult({ error: "Please enter the source IP address." });
+      return;
+    }
+
     setLoading(true);
     setResult(null);
 
@@ -43,16 +51,19 @@ export default function AnomalyDetector() {
   return (
     <div className="card">
       <h2>AI Anomaly Detector</h2>
-      <p>Submit network traffic features to your deployed ML model.</p>
+      <p>Submit source IP and network traffic features for AI detection.</p>
 
       {Object.entries(form).map(([key, value]) => (
         <div key={key}>
-          <label htmlFor={`feature-${key}`}>{key.toUpperCase()}</label>
+          <label htmlFor={`feature-${key}`}>
+            {key === "ip" ? "SOURCE IP ADDRESS" : key.toUpperCase()}
+          </label>
           <input
             id={`feature-${key}`}
             name={key}
-            type="number"
-            step="any"
+            type={key === "ip" ? "text" : "number"}
+            step={key === "ip" ? undefined : "any"}
+            placeholder={key === "ip" ? "Example: 8.8.8.8" : ""}
             value={value}
             onChange={handleChange}
           />
@@ -73,13 +84,15 @@ export default function AnomalyDetector() {
           ) : (
             <>
               <p><b>Status:</b> {result.prediction}</p>
-              <p><b>Risk Score:</b> {result.riskScore}</p>
+              <p><b>Risk Score:</b> {result.riskScore}%</p>
               <p><b>Risk Level:</b> {result.riskLevel}</p>
-              <p>
-                <b>Event ID:</b>{" "}
-                {result.event?.id || "Prediction completed"}
-              </p>
-              <p>The prediction has been sent to the backend event store.</p>
+              <p><b>Estimated Attack Type:</b> {result.attackType}</p>
+              {result.prediction === "MALICIOUS" && (
+                <p><b>Attack Type Confidence:</b> {result.attackTypeConfidence}%</p>
+              )}
+              <p><b>Source IP:</b> {result.event?.sourceIp}</p>
+              <p><b>Event ID:</b> {result.event?.id}</p>
+              <p>The prediction has been saved to the backend event store.</p>
             </>
           )}
         </div>

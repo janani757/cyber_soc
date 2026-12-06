@@ -1,0 +1,41 @@
+[
+  {
+    "id": "af12b133-e5ec-4a50-8b41-21b3ad0788e4",
+    "timestamp": "2026-12-06T11:10:15.617766+00:00",
+    "prediction": "MALICIOUS",
+    "riskScore": 92,
+    "riskLevel": "HIGH",
+    "attackType": "Exploits",
+    "sourceIp": "8.8.8.8",
+    "message": "Malicious traffic detected by the ML model",
+    "lat": null,
+    "lon": null,
+    "country": ""
+  },
+  {
+    "id": "7dbb4d9c-d473-4f71-9b8c-e62dc565beac",
+    "timestamp": "2026-12-06T11:18:49.871831+00:00",
+    "prediction": "MALICIOUS",
+    "riskScore": 83,
+    "riskLevel": "HIGH",
+    "attackType": "Exploits",
+    "sourceIp": "1.1.1.1",
+    "message": "Malicious traffic detected by the ML model",
+    "lat": null,
+    "lon": null,
+    "country": ""
+  },
+  {
+    "id": "370ee0e1-a3c1-42ee-b468-7efddd8d5085",
+    "timestamp": "2026-12-06T11:29:29.788442+00:00",
+    "prediction": "MALICIOUS",
+    "riskScore": 92,
+    "riskLevel": "HIGH",
+    "attackType": "Exploits",
+    "sourceIp": "1.1.1.1",
+    "message": "Malicious traffic detected by the ML model",
+    "lat": -27.4679371,
+    "lon": 153.0280882,
+    "country": "Australia"
+  }
+]

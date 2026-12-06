@@ -1,4 +1,5 @@
-﻿@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap');
+﻿
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap');
 
 :root {
   --bg: #070a14;
@@ -250,6 +251,7 @@ button { font: inherit; }
   .stats-grid { grid-template-columns: repeat(2, 1fr); }
   .dashboard-grid { grid-template-columns: 1fr; }
 }
+
 @media (max-width: 720px) {
   .soc-app { display: block; }
   .sidebar { position: relative; width: 100%; height: auto; min-height: 0; padding: 12px; }
@@ -279,4 +281,27 @@ button { font: inherit; }
   .bottom-panel { align-items: flex-start; flex-direction: column; }
   .analytics-grid, .report-summary { grid-template-columns: 1fr; }
   .app-footer { gap: 10px; flex-direction: column; }
+}
+
+/* GEO MAP - SIZE FIX ONLY */
+.map-page {
+  width: 100%;
+  min-width: 0;
+}
+
+.map-page .map-shell {
+  width: 100%;
+}
+
+.map-page .map-frame {
+  width: 100%;
+  height: calc(100vh - 200px);
+  min-height: 450px;
+  overflow: hidden;
+}
+
+.map-page .leaflet-container {
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 450px;
 }

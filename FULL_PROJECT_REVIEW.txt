@@ -1,0 +1,3253 @@
+PROJECT FILE INVENTORY AND SOURCE REVIEW
+
+========== \package.json ==========
+
+{
+  "dependencies": {
+    "axios": "^1.18.0",
+    "bcryptjs": "^3.0.3",
+    "chart.js": "^4.5.1",
+    "cors": "^2.8.6",
+    "dotenv": "^17.4.2",
+    "express": "^5.2.1",
+    "jsonwebtoken": "^9.0.3",
+    "jwt-decode": "^4.0.0",
+    "leaflet": "^1.9.4",
+    "mongoose": "^9.6.3",
+    "papaparse": "^5.5.3",
+    "react-chartjs-2": "^5.3.1",
+    "react-leaflet": "^5.0.0",
+    "react-router-dom": "^7.18.0",
+    "socket-io": "^1.0.0",
+    "socket.io": "^4.8.3",
+    "socket.io-client": "^4.8.3"
+  }
+}
+
+
+========== \project_review.txt ==========
+
+
+
+========== client\src\App.js ==========
+
+import { useEffect, useState } from "react";
+import { io } from "socket.io-client";
+
+
+import GeoMap from "./components/geomap";
+import ThreatChart from "./components/threatchart";
+import ChatCopilot from "./components/chat_copilot";
+import AnomalyDetector from "./components/anomaly_detector";
+import AttackGraph from "./components/attack_flow";
+
+import "./App.css";
+
+const socket = io("https://cyber-soc-1.onrender.com");
+export default function App() {
+  const [alerts, setAlerts] = useState([]);
+
+  useEffect(() => {
+    socket.on("threat_alert", (data) => {
+      setAlerts((prev) => [data, ...prev]);
+    });
+
+    return () => socket.disconnect();
+  }, []);
+
+  return (
+    <div className="dashboard">
+      <h1>🔥 ENTERPRISE SOC CYBER DASHBOARD</h1>
+
+      {/* LIVE ALERT FEED */}
+      <div className="card">
+        <h2>🚨 Live Threat Feed</h2>
+
+        {alerts.map((a, i) => (
+          <div key={i} className="alert">
+            <p>IP: {a.ip}</p>
+            <p>Score: {a.score}</p>
+            <p>Status: {a.status}</p>
+          </div>
+        ))}
+      </div>
+
+      {/* GRID DASHBOARD */}
+      <div className="grid">
+        <GeoMap />
+        <ThreatChart />
+      </div>
+
+      {/* AI + ML + GRAPH */}
+      <div className="grid">
+        <ChatCopilot />
+        <AnomalyDetector />
+      </div>
+
+      <AttackGraph />
+    </div>
+  );
+}
+
+
+========== client\src\App.css ==========
+
+body {
+  background: #050505;
+  color: #00ffcc;
+  font-family: monospace;
+}
+
+.dashboard {
+  padding: 20px;
+}
+
+h1 {
+  text-align: center;
+  color: red;
+}
+
+.grid {
+  display: flex;
+  gap: 20px;
+}
+
+.card {
+  background: #111;
+  padding: 15px;
+  border-radius: 10px;
+  margin: 10px;
+}
+
+.chat-box {
+  height: 200px;
+  overflow: auto;
+  background: black;
+  padding: 10px;
+}
+
+
+========== client\src\index.css ==========
+
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
+    'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+code {
+  font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
+    monospace;
+}
+
+
+========== client\src\components\anomaly_detector.jsx ==========
+
+import { useState } from "react";
+import axios from "axios";
+
+export default function AnomalyDetector() {
+
+  const [form, setForm] = useState({
+    dur: 1,
+    spkts: 10,
+    dpkts: 10,
+    sbytes: 1000,
+    dbytes: 1000,
+    rate: 100
+  });
+
+  const [result, setResult] = useState(null);
+
+  const handleChange = (e) => {
+
+    setForm({
+      ...form,
+      [e.target.name]: Number(e.target.value)
+    });
+
+  };
+
+  const detect = async () => {
+
+    try {
+
+      const res = await axios.post(
+        "http://127.0.0.1:8000/anomaly-detect",
+        form
+      );
+
+      setResult(res.data);
+
+    } catch (err) {
+
+      console.error(err);
+
+      setResult({
+        error: "Backend not responding"
+      });
+
+    }
+
+  };
+
+  return (
+
+    <div className="card">
+
+      <h2>🚨 AI Anomaly Detector</h2>
+
+      <input
+        name="dur"
+        value={form.dur}
+        onChange={handleChange}
+        placeholder="Duration"
+      />
+
+      <br /><br />
+
+      <input
+        name="spkts"
+        value={form.spkts}
+        onChange={handleChange}
+        placeholder="Source Packets"
+      />
+
+      <br /><br />
+
+      <input
+        name="dpkts"
+        value={form.dpkts}
+        onChange={handleChange}
+        placeholder="Destination Packets"
+      />
+
+      <br /><br />
+
+      <input
+        name="sbytes"
+        value={form.sbytes}
+        onChange={handleChange}
+        placeholder="Source Bytes"
+      />
+
+      <br /><br />
+
+      <input
+        name="dbytes"
+        value={form.dbytes}
+        onChange={handleChange}
+        placeholder="Destination Bytes"
+      />
+
+      <br /><br />
+
+      <input
+        name="rate"
+        value={form.rate}
+        onChange={handleChange}
+        placeholder="Rate"
+      />
+
+      <br /><br />
+
+      <button onClick={detect}>
+        Detect Anomaly
+      </button>
+
+      <br /><br />
+
+      {result && (
+
+        <div>
+
+          <h3>Prediction</h3>
+
+          <p>
+            <b>Status:</b> {result.prediction}
+          </p>
+
+          <p>
+            <b>Risk Score:</b> {result.riskScore}
+          </p>
+
+          <p>
+            <b>Risk Level:</b> {result.riskLevel}
+          </p>
+
+        </div>
+
+      )}
+
+    </div>
+
+  );
+
+}
+
+
+========== client\src\components\attack_flow.jsx ==========
+
+export default function AttackFlow() {
+  return (
+    <div>
+      <h3>Attack Flow</h3>
+      <p>🌍 Russia → 💀 Botnet → 🎯 Target Server</p>
+    </div>
+  );
+}
+
+
+========== client\src\components\attack_graph.jsx ==========
+
+import { useEffect, useRef } from "react";
+import { Network } from "vis-network";
+import io from "socket.io-client";
+
+const socket = io("https://cyber-soc-1.onrender.com");
+
+export default function AttackGraph() {
+  const containerRef = useRef(null);
+
+  useEffect(() => {
+    socket.on("attack_graph", (graph) => {
+      const nodes = graph.nodes.map((n) => ({
+        id: n.id,
+        label: `${n.label}\n${n.group}`,
+        color:
+          n.group === "Ransomware"
+            ? "red"
+            : n.group === "Botnet"
+            ? "orange"
+            : "cyan",
+      }));
+
+      const edges = graph.edges.map((e) => ({
+        from: e.from,
+        to: e.to,
+        label: e.type,
+      }));
+
+      new Network(
+        containerRef.current,
+        { nodes, edges },
+        {
+          nodes: { shape: "dot", size: 16 },
+          physics: { enabled: true },
+        }
+      );
+    });
+  }, []);
+
+  return (
+    <div className="card">
+      <h2>🛰 Live Global Attack Correlation Graph</h2>
+      <div ref={containerRef} style={{ height: "500px" }} />
+    </div>
+  );
+}
+
+
+========== client\src\components\attack_map.jsx ==========
+
+import { MapContainer, TileLayer, CircleMarker } from "react-leaflet";
+import "leaflet/dist/leaflet.css";
+
+export default function AttackMap({ data }) {
+
+  return (
+    <MapContainer center={[20, 78]} zoom={3} style={{ height: "400px" }}>
+      <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
+
+      {data.map((a, i) => (
+        <CircleMarker
+          key={i}
+          center={[a.lat, a.lon]}
+          radius={15}
+          pathOptions={{
+            color: a.severity === "HIGH" ? "red" : "orange"
+          }}
+        />
+      ))}
+    </MapContainer>
+  );
+}
+
+
+========== client\src\components\chat_copilot.jsx ==========
+
+import { useState } from "react";
+import axios from "axios";
+
+export default function ChatCopilot() {
+  const [msg, setMsg] = useState("");
+  const [chat, setChat] = useState([]);
+
+  const ask = async () => {
+    const res = await axios.post("https://cyber-soc-1.onrender.com/copilot", {
+      threat_score: Math.floor(Math.random() * 100),
+    });
+
+    setChat([
+      ...chat,
+      {
+        q: msg,
+        a: `${res.data.summary} | ${res.data.recommendation}`,
+      },
+    ]);
+
+    setMsg("");
+  };
+
+  return (
+    <div className="card chat">
+      <h2>🧠 SOC GPT Copilot</h2>
+
+      <div className="chat-box">
+        {chat.map((c, i) => (
+          <div key={i} className="msg">
+            <p><b>You:</b> {c.q}</p>
+            <p><b>AI:</b> {c.a}</p>
+          </div>
+        ))}
+      </div>
+
+      <input
+        value={msg}
+        onChange={(e) => setMsg(e.target.value)}
+        placeholder="Ask: Why was this IP flagged?"
+      />
+      <button onClick={ask}>Ask</button>
+    </div>
+  );
+}
+
+
+========== client\src\components\geomap.jsx ==========
+
+import { MapContainer, TileLayer, Marker, Popup } from "react-leaflet";
+import "leaflet/dist/leaflet.css";
+import { useEffect, useState } from "react";
+import axios from "axios";
+
+export default function GeoMap() {
+  const [data, setData] = useState([]);
+
+  useEffect(() => {
+    const load = async () => {
+      const res = await axios.get("https://cyber-soc-1.onrender.com/geo-attacks");
+      setData(res.data);
+    };
+
+    load();
+    const interval = setInterval(load, 5000);
+    return () => clearInterval(interval);
+  }, []);
+
+  return (
+    <div className="card">
+      <h2>🌍 Live Attack Map</h2>
+
+      <MapContainer center={[20, 78]} zoom={3} style={{ height: "400px" }}>
+        <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
+
+        {data.map((d, i) => (
+          <Marker key={i} position={[d.lat, d.lon]}>
+            <Popup>
+              IP: {d.ip} <br />
+              Score: {d.score}
+            </Popup>
+          </Marker>
+        ))}
+      </MapContainer>
+    </div>
+  );
+}
+
+
+========== client\src\components\threatchart.jsx ==========
+
+import { Line } from "react-chartjs-2";
+import {
+  Chart as ChartJS,
+  LineElement,
+  CategoryScale,
+  LinearScale,
+  PointElement,
+} from "chart.js";
+import { useEffect, useState } from "react";
+import axios from "axios";
+
+ChartJS.register(LineElement, CategoryScale, LinearScale, PointElement);
+
+export default function ThreatChart() {
+  const [chart, setChart] = useState(null);
+
+  useEffect(() => {
+    const load = async () => {
+      const res = await axios.get("https://cyber-soc-1.onrender.com/stats");
+
+      setChart({
+        labels: res.data.labels,
+        datasets: [
+          {
+            label: "Threat Score",
+            data: res.data.values,
+            borderColor: "red",
+            backgroundColor: "rgba(255,0,0,0.2)",
+          },
+        ],
+      });
+    };
+
+    load();
+  }, []);
+
+  return (
+    <div className="card">
+      <h2>📊 Threat Analytics</h2>
+      {chart && <Line data={chart} />}
+    </div>
+  );
+}
+
+
+========== client\src\components\threat_feed.jsx ==========
+
+export default function ThreatFeed({ alerts }) {
+  return (
+    <div>
+      <h3>Live Feed</h3>
+      {alerts.map((a, i) => (
+        <div key={i} style={{ color: "red" }}>
+          {a.ip} - {a.severity}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+
+========== client\src\components\world_heatmap.jsx ==========
+
+import { MapContainer, TileLayer, CircleMarker } from "react-leaflet";
+
+export default function WorldHeatMap({ attacks }) {
+
+  return (
+    <MapContainer center={[20, 0]} zoom={2} style={{ height: "500px" }}>
+      <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
+
+      {attacks.map((a, i) => (
+        <CircleMarker
+          key={i}
+          center={[a.lat, a.lon]}
+          radius={20 * (a.score / 100)}
+          pathOptions={{
+            color: a.score > 80 ? "red" : "orange",
+            fillOpacity: 0.6
+          }}
+        />
+      ))}
+    </MapContainer>
+  );
+}
+
+
+========== client\src\services\api.js ==========
+
+import axios from "axios";
+
+const API = axios.create({
+  baseURL: "https://cyber-soc-1.onrender.com",
+});
+
+export default API;
+
+
+========== client\src\services\socket.js ==========
+
+import { io } from "socket.io-client";
+
+const socket = io("https://cyber-soc-1.onrender.com");
+
+export default socket;
+
+
+========== client\package.json ==========
+
+{
+  "name": "client",
+  "version": "0.1.0",
+  "private": true,
+  "dependencies": {
+    "@testing-library/dom": "^10.4.1",
+    "@testing-library/jest-dom": "^6.9.1",
+    "@testing-library/react": "^16.3.2",
+    "@testing-library/user-event": "^13.5.0",
+    "axios": "^1.16.1",
+    "chart.js": "^4.5.1",
+    "leaflet": "^1.9.4",
+    "react": "^19.2.6",
+    "react-chartjs-2": "^5.3.1",
+    "react-dom": "^19.2.6",
+    "react-leaflet": "^5.0.0",
+    "react-router-dom": "^7.16.0",
+    "react-scripts": "5.0.1",
+    "socket.io-client": "^4.8.3",
+    "vis-network": "^10.1.0",
+    "web-vitals": "^2.1.4"
+  },
+  "scripts": {
+    "start": "react-scripts start",
+    "build": "react-scripts build",
+    "test": "react-scripts test",
+    "eject": "react-scripts eject"
+  },
+  "eslintConfig": {
+    "extends": [
+      "react-app",
+      "react-app/jest"
+    ]
+  },
+  "browserslist": {
+    "production": [
+      ">0.2%",
+      "not dead",
+      "not op_mini all"
+    ],
+    "development": [
+      "last 1 chrome version",
+      "last 1 firefox version",
+      "last 1 safari version"
+    ]
+  }
+}
+
+
+========== ml-service\app.py ==========
+
+from flask import Flask, request, jsonify
+from flask_cors import CORS
+from flask_socketio import SocketIO
+import pandas as pd
+import random
+import time
+import os
+
+from anomaly_model import detect_anomaly
+from co_pilot import analyze_incident
+
+app = Flask(__name__)
+CORS(app)
+
+socketio = SocketIO(
+    app,
+    cors_allowed_origins="*"
+)
+# ===========================================
+# HOME
+# ===========================================
+
+@app.route("/", methods=["GET"])
+def home():
+    return jsonify({
+        "project": "Cyber Threat Detection AI",
+        "status": "running",
+        "version": "2.0"
+    })
+
+
+# ===========================================
+# SINGLE THREAT ANALYSIS
+# ===========================================
+
+@app.route("/anomaly-detect", methods=["POST"])
+def anomaly_detect():
+
+    try:
+
+        data = request.json
+
+        # Default values for all model features
+        sample = {
+            "id": 1,
+            "dur": 0,
+            "proto": "tcp",
+            "service": "http",
+            "state": "CON",
+            "spkts": 10,
+            "dpkts": 10,
+            "sbytes": 1000,
+            "dbytes": 1000,
+            "rate": 100,
+            "sttl": 64,
+            "dttl": 64,
+            "sload": 0,
+            "dload": 0,
+            "sloss": 0,
+            "dloss": 0,
+            "sinpkt": 0,
+            "dinpkt": 0,
+            "sjit": 0,
+            "djit": 0,
+            "swin": 255,
+            "stcpb": 0,
+            "dtcpb": 0,
+            "dwin": 255,
+            "tcprtt": 0,
+            "synack": 0,
+            "ackdat": 0,
+            "smean": 0,
+            "dmean": 0,
+            "trans_depth": 0,
+            "response_body_len": 0,
+            "ct_srv_src": 0,
+            "ct_state_ttl": 0,
+            "ct_dst_ltm": 0,
+            "ct_src_dport_ltm": 0,
+            "ct_dst_sport_ltm": 0,
+            "ct_dst_src_ltm": 0,
+            "is_ftp_login": 0,
+            "ct_ftp_cmd": 0,
+            "ct_flw_http_mthd": 0,
+            "ct_src_ltm": 0,
+            "ct_srv_dst": 0,
+            "is_sm_ips_ports": 0
+        }
+
+        # Override defaults with values sent by frontend
+        sample.update(data)
+
+        result = detect_anomaly(sample)
+
+        return jsonify(result)
+
+    except Exception as e:
+
+        return jsonify({
+            "error": str(e)
+        }), 500
+        # ===========================================
+# CSV BATCH ANALYSIS
+# ===========================================
+
+@app.route("/analyze-csv", methods=["POST"])
+def analyze_csv():
+
+    try:
+
+        data = request.json
+
+        rows = data.get("rows", [])
+
+        if len(rows) == 0:
+            return jsonify({
+                "error": "No CSV data received"
+            }), 400
+
+        safe = 0
+        malicious = 0
+
+        results = []
+
+        for row in rows:
+
+            # Default values
+            sample = {
+                "id": 1,
+                "dur": 0,
+                "proto": "tcp",
+                "service": "http",
+                "state": "CON",
+                "spkts": 10,
+                "dpkts": 10,
+                "sbytes": 1000,
+                "dbytes": 1000,
+                "rate": 100,
+                "sttl": 64,
+                "dttl": 64,
+                "sload": 0,
+                "dload": 0,
+                "sloss": 0,
+                "dloss": 0,
+                "sinpkt": 0,
+                "dinpkt": 0,
+                "sjit": 0,
+                "djit": 0,
+                "swin": 255,
+                "stcpb": 0,
+                "dtcpb": 0,
+                "dwin": 255,
+                "tcprtt": 0,
+                "synack": 0,
+                "ackdat": 0,
+                "smean": 0,
+                "dmean": 0,
+                "trans_depth": 0,
+                "response_body_len": 0,
+                "ct_srv_src": 0,
+                "ct_state_ttl": 0,
+                "ct_dst_ltm": 0,
+                "ct_src_dport_ltm": 0,
+                "ct_dst_sport_ltm": 0,
+                "ct_dst_src_ltm": 0,
+                "is_ftp_login": 0,
+                "ct_ftp_cmd": 0,
+                "ct_flw_http_mthd": 0,
+                "ct_src_ltm": 0,
+                "ct_srv_dst": 0,
+                "is_sm_ips_ports": 0
+            }
+
+            sample.update(row)
+
+            prediction = detect_anomaly(sample)
+
+            if prediction["prediction"] == "SAFE":
+                safe += 1
+            else:
+                malicious += 1
+
+            results.append(prediction)
+
+        return jsonify({
+            "totalRecords": len(rows),
+            "safe": safe,
+            "malicious": malicious,
+            "results": results
+        })
+
+    except Exception as e:
+
+        return jsonify({
+            "error": str(e)
+        }), 500
+        # ===========================================
+# AI SOC COPILOT
+# ===========================================
+
+@app.route("/copilot", methods=["POST"])
+def copilot():
+
+    try:
+
+        data = request.json
+
+        # Run ML prediction first
+        prediction = detect_anomaly(data)
+
+        # Let the Copilot explain the prediction
+        result = analyze_incident(prediction)
+
+        return jsonify(result)
+
+    except Exception as e:
+
+        return jsonify({
+            "error": str(e)
+        }), 500
+
+
+# ===========================================
+# DASHBOARD STATS
+# ===========================================
+
+@app.route("/stats", methods=["GET"])
+def stats():
+
+    return jsonify({
+
+        "totalAlerts": random.randint(80, 150),
+
+        "safeTraffic": random.randint(1000, 3000),
+
+        "maliciousTraffic": random.randint(100, 500),
+
+        "highRisk": random.randint(10, 50)
+
+    })
+
+
+# ===========================================
+# LIVE ATTACK MAP
+# ===========================================
+
+@app.route("/geo-attacks", methods=["GET"])
+def geo_attacks():
+
+    attacks = [
+
+        {
+            "country": "India",
+            "lat": 20.5937,
+            "lon": 78.9629,
+            "risk": 35
+        },
+
+        {
+            "country": "United States",
+            "lat": 37.0902,
+            "lon": -95.7129,
+            "risk": 82
+        },
+
+        {
+            "country": "Russia",
+            "lat": 61.5240,
+            "lon": 105.3188,
+            "risk": 95
+        },
+
+        {
+            "country": "China",
+            "lat": 35.8617,
+            "lon": 104.1954,
+            "risk": 75
+        }
+
+    ]
+
+    return jsonify(attacks)
+
+
+# ===========================================
+# LIVE SOCKET ALERTS
+# ===========================================
+
+def generate_alert():
+
+    return {
+
+        "ip": f"192.168.1.{random.randint(1,255)}",
+
+        "severity": random.choice([
+            "LOW",
+            "MEDIUM",
+            "HIGH"
+        ]),
+
+        "message": random.choice([
+            "Port Scan Detected",
+            "Brute Force Attempt",
+            "Malware Activity",
+            "Normal Traffic",
+            "Suspicious Login"
+        ]),
+
+        "riskScore": random.randint(10,100)
+
+    }
+
+
+def background_alerts():
+
+    while True:
+
+        socketio.emit(
+            "threat_alert",
+            generate_alert()
+        )
+
+        socketio.sleep(5)
+
+
+@socketio.on("connect")
+def connected():
+
+    print("Client Connected")
+
+    socketio.start_background_task(background_alerts)
+
+
+# ===========================================
+# START SERVER
+# ===========================================
+
+if __name__ == "__main__":
+
+    PORT = int(os.environ.get("PORT", 8000))
+
+    socketio.run(
+
+        app,
+
+        host="0.0.0.0",
+
+        port=PORT,
+
+        debug=True
+
+    )
+
+
+========== ml-service\anomaly_model.py ==========
+
+import joblib
+import pandas as pd
+
+# -----------------------------
+# Load ML Model
+# -----------------------------
+model = joblib.load("model.pkl")
+
+# Load feature names
+feature_columns = joblib.load("feature_columns.pkl")
+
+# Load label encoders
+label_encoders = joblib.load("label_encoders.pkl")
+
+
+def detect_anomaly(data):
+    """
+    Predict whether network traffic is SAFE or MALICIOUS.
+
+    Input:
+    {
+        "dur": 1,
+        "proto": "tcp",
+        "service": "http",
+        ...
+    }
+    """
+
+    try:
+
+        row = {}
+
+        for feature in feature_columns:
+
+            value = data.get(feature, 0)
+
+            # Encode categorical values exactly like training
+            if feature in label_encoders:
+
+                encoder = label_encoders[feature]
+
+                try:
+                    value = encoder.transform([str(value)])[0]
+                except:
+                    value = 0
+
+            row[feature] = value
+
+        df = pd.DataFrame([row])
+
+        prediction = model.predict(df)[0]
+
+        confidence = 0
+
+        if hasattr(model, "predict_proba"):
+            confidence = float(max(model.predict_proba(df)[0]))
+
+        if prediction == 1:
+
+            risk = int(confidence * 100)
+
+            if risk < 70:
+                risk = 70
+
+            return {
+                "prediction": "MALICIOUS",
+                "riskScore": risk,
+                "riskLevel": "HIGH"
+            }
+
+        else:
+
+            risk = int((1 - confidence) * 40)
+
+            return {
+                "prediction": "SAFE",
+                "riskScore": risk,
+                "riskLevel": "SAFE"
+            }
+
+    except Exception as e:
+
+        return {
+            "prediction": "ERROR",
+            "riskScore": 0,
+            "riskLevel": str(e)
+        }
+
+
+========== ml-service\threat_engine.py ==========
+
+def analyze_csv(df):
+
+    rows = len(df)
+
+    score = min(100, rows // 50)
+
+    if score > 80:
+        level = "HIGH"
+    elif score > 50:
+        level = "MEDIUM"
+    else:
+        level = "LOW"
+
+    return {
+        "records": rows,
+        "threat_score": score,
+        "threat_level": level,
+        "message": "AI analysis completed"
+    }
+
+
+========== ml-service\co_pilot.py ==========
+
+from memory_engine import remember, retrieve_memory
+
+
+def analyze_incident(data, question=None):
+
+    if question:
+
+        past = retrieve_memory(question)
+
+        if past:
+            return past
+
+    prediction = data.get("prediction", "SAFE")
+    risk = int(data.get("riskScore", 0))
+    level = data.get("riskLevel", "SAFE")
+
+    if prediction == "MALICIOUS":
+
+        answer = {
+
+            "prediction": prediction,
+
+            "riskScore": risk,
+
+            "riskLevel": level,
+
+            "summary": "High confidence malicious network activity detected.",
+
+            "reason": (
+                "The Random Forest model identified traffic patterns "
+                "that closely resemble known cyber attacks."
+            ),
+
+            "recommendation": [
+                "Block the source IP",
+                "Isolate the affected host",
+                "Enable deep packet inspection",
+                "Generate an incident report",
+                "Notify the SOC analyst immediately"
+            ]
+        }
+
+    else:
+
+        answer = {
+
+            "prediction": prediction,
+
+            "riskScore": risk,
+
+            "riskLevel": level,
+
+            "summary": "Network traffic appears normal.",
+
+            "reason": (
+                "The AI model did not detect characteristics that "
+                "match known malicious traffic."
+            ),
+
+            "recommendation": [
+                "Continue monitoring traffic",
+                "No immediate action required",
+                "Keep IDS/IPS enabled"
+            ]
+        }
+
+    remember(str(data), answer)
+
+    return answer
+
+
+========== ml-service\analytics.py ==========
+
+def get_dashboard_stats():
+    return {
+        "total_alerts": 120,
+        "high_risk": 18,
+        "medium_risk": 45,
+        "low_risk": 57
+    }
+
+
+========== ml-service\geomap.py ==========
+
+import { MapContainer, TileLayer, Marker, Popup } from "react-leaflet";
+
+export default function GeoMap({ alerts }) {
+  return (
+    <MapContainer center={[20, 78]} zoom={2} style={{ height: "100%" }}>
+      <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
+
+      {alerts.map((a, i) => (
+        <Marker key={i} position={[20 + i, 78 + i]}>
+          <Popup>
+            IP: {a.ip} <br />
+            Severity: {a.severity}
+          </Popup>
+        </Marker>
+      ))}
+    </MapContainer>
+  );
+}
+
+
+========== server\index.js ==========
+
+const express = require("express");
+const axios = require("axios");
+const cors = require("cors");
+
+const app = express();
+
+app.use(cors());
+app.use(express.json({ limit: "50mb" }));
+
+app.get("/", (req, res) => {
+  res.send("Cyber Threat Detection Backend Running");
+});
+
+// Single Prediction
+app.post("/analyze", async (req, res) => {
+  try {
+    const response = await axios.post(
+      "http://127.0.0.1:8000/predict",
+      req.body
+    );
+
+    res.json(response.data);
+
+  } catch (error) {
+
+    res.status(500).json({
+      error: error.message
+    });
+
+  }
+});
+
+// CSV Batch Analysis
+app.post("/analyze-csv", async (req, res) => {
+  try {
+
+    const response = await axios.post(
+      "http://127.0.0.1:8000/analyze_csv",
+      req.body
+    );
+
+    res.json(response.data);
+
+  } catch (error) {
+
+    res.status(500).json({
+      error: error.message
+    });
+
+  }
+});
+
+app.listen(5000, () => {
+  console.log("Backend running on port 5000");
+});
+
+
+========== server\package.json ==========
+
+{
+  "name": "server",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "axios": "^1.16.1",
+    "cors": "^2.8.6",
+    "express": "^5.2.1"
+  }
+}
+
+
+========== \client\package.json ==========
+
+{
+  "name": "client",
+  "version": "0.1.0",
+  "private": true,
+  "dependencies": {
+    "@testing-library/dom": "^10.4.1",
+    "@testing-library/jest-dom": "^6.9.1",
+    "@testing-library/react": "^16.3.2",
+    "@testing-library/user-event": "^13.5.0",
+    "axios": "^1.16.1",
+    "chart.js": "^4.5.1",
+    "leaflet": "^1.9.4",
+    "react": "^19.2.6",
+    "react-chartjs-2": "^5.3.1",
+    "react-dom": "^19.2.6",
+    "react-leaflet": "^5.0.0",
+    "react-router-dom": "^7.16.0",
+    "react-scripts": "5.0.1",
+    "socket.io-client": "^4.8.3",
+    "vis-network": "^10.1.0",
+    "web-vitals": "^2.1.4"
+  },
+  "scripts": {
+    "start": "react-scripts start",
+    "build": "react-scripts build",
+    "test": "react-scripts test",
+    "eject": "react-scripts eject"
+  },
+  "eslintConfig": {
+    "extends": [
+      "react-app",
+      "react-app/jest"
+    ]
+  },
+  "browserslist": {
+    "production": [
+      ">0.2%",
+      "not dead",
+      "not op_mini all"
+    ],
+    "development": [
+      "last 1 chrome version",
+      "last 1 firefox version",
+      "last 1 safari version"
+    ]
+  }
+}
+
+
+========== \client\vercel.json ==========
+
+{
+  "rewrites": [
+    { "source": "/(.*)", "destination": "/" }
+  ]
+}
+
+========== \client\public\index.html ==========
+
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="icon" href="%PUBLIC_URL%/favicon.ico" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#000000" />
+    <meta
+      name="description"
+      content="Web site created using create-react-app"
+    />
+    <link rel="apple-touch-icon" href="%PUBLIC_URL%/logo192.png" />
+    <!--
+      manifest.json provides metadata used when your web app is installed on a
+      user's mobile device or desktop. See https://developers.google.com/web/fundamentals/web-app-manifest/
+    -->
+    <link rel="manifest" href="%PUBLIC_URL%/manifest.json" />
+    <!--
+      Notice the use of %PUBLIC_URL% in the tags above.
+      It will be replaced with the URL of the `public` folder during the build.
+      Only files inside the `public` folder can be referenced from the HTML.
+
+      Unlike "/favicon.ico" or "favicon.ico", "%PUBLIC_URL%/favicon.ico" will
+      work correctly both with client-side routing and a non-root public URL.
+      Learn how to configure a non-root public URL by running `npm run build`.
+    -->
+    <title>React App</title>
+  </head>
+  <body>
+    <noscript>You need to enable JavaScript to run this app.</noscript>
+    <div id="root"></div>
+    <!--
+      This HTML file is a template.
+      If you open it directly in the browser, you will see an empty page.
+
+      You can add webfonts, meta tags, or analytics to this file.
+      The build step will place the bundled scripts into the <body> tag.
+
+      To begin the development, run `npm start` or `yarn start`.
+      To create a production bundle, use `npm run build` or `yarn build`.
+    -->
+  </body>
+</html>
+
+
+========== \client\public\manifest.json ==========
+
+{
+  "short_name": "React App",
+  "name": "Create React App Sample",
+  "icons": [
+    {
+      "src": "favicon.ico",
+      "sizes": "64x64 32x32 24x24 16x16",
+      "type": "image/x-icon"
+    },
+    {
+      "src": "logo192.png",
+      "type": "image/png",
+      "sizes": "192x192"
+    },
+    {
+      "src": "logo512.png",
+      "type": "image/png",
+      "sizes": "512x512"
+    }
+  ],
+  "start_url": ".",
+  "display": "standalone",
+  "theme_color": "#000000",
+  "background_color": "#ffffff"
+}
+
+
+========== \client\public\robots.txt ==========
+
+# https://www.robotstxt.org/robotstxt.html
+User-agent: *
+Disallow:
+
+
+========== \client\src\App.css ==========
+
+body {
+  background: #050505;
+  color: #00ffcc;
+  font-family: monospace;
+}
+
+.dashboard {
+  padding: 20px;
+}
+
+h1 {
+  text-align: center;
+  color: red;
+}
+
+.grid {
+  display: flex;
+  gap: 20px;
+}
+
+.card {
+  background: #111;
+  padding: 15px;
+  border-radius: 10px;
+  margin: 10px;
+}
+
+.chat-box {
+  height: 200px;
+  overflow: auto;
+  background: black;
+  padding: 10px;
+}
+
+========== \client\src\App.js ==========
+
+import { useEffect, useState } from "react";
+import { io } from "socket.io-client";
+
+
+import GeoMap from "./components/geomap";
+import ThreatChart from "./components/threatchart";
+import ChatCopilot from "./components/chat_copilot";
+import AnomalyDetector from "./components/anomaly_detector";
+import AttackGraph from "./components/attack_flow";
+
+import "./App.css";
+
+const socket = io("https://cyber-soc-1.onrender.com");
+export default function App() {
+  const [alerts, setAlerts] = useState([]);
+
+  useEffect(() => {
+    socket.on("threat_alert", (data) => {
+      setAlerts((prev) => [data, ...prev]);
+    });
+
+    return () => socket.disconnect();
+  }, []);
+
+  return (
+    <div className="dashboard">
+      <h1>🔥 ENTERPRISE SOC CYBER DASHBOARD</h1>
+
+      {/* LIVE ALERT FEED */}
+      <div className="card">
+        <h2>🚨 Live Threat Feed</h2>
+
+        {alerts.map((a, i) => (
+          <div key={i} className="alert">
+            <p>IP: {a.ip}</p>
+            <p>Score: {a.score}</p>
+            <p>Status: {a.status}</p>
+          </div>
+        ))}
+      </div>
+
+      {/* GRID DASHBOARD */}
+      <div className="grid">
+        <GeoMap />
+        <ThreatChart />
+      </div>
+
+      {/* AI + ML + GRAPH */}
+      <div className="grid">
+        <ChatCopilot />
+        <AnomalyDetector />
+      </div>
+
+      <AttackGraph />
+    </div>
+  );
+}
+
+========== \client\src\App.test.js ==========
+
+import { render, screen } from '@testing-library/react';
+import App from './App';
+
+test('renders learn react link', () => {
+  render(<App />);
+  const linkElement = screen.getByText(/learn react/i);
+  expect(linkElement).toBeInTheDocument();
+});
+
+
+========== \client\src\index.css ==========
+
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
+    'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+code {
+  font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
+    monospace;
+}
+
+
+========== \client\src\index.js ==========
+
+import React from 'react';
+import ReactDOM from 'react-dom/client';
+import './index.css';
+import App from './App';
+import reportWebVitals from './reportWebVitals';
+
+const root = ReactDOM.createRoot(document.getElementById('root'));
+root.render(
+  <React.StrictMode>
+    <App />
+  </React.StrictMode>
+);
+
+// If you want to start measuring performance in your app, pass a function
+// to log results (for example: reportWebVitals(console.log))
+// or send to an analytics endpoint. Learn more: https://bit.ly/CRA-vitals
+reportWebVitals();
+
+
+========== \client\src\reportWebVitals.js ==========
+
+const reportWebVitals = onPerfEntry => {
+  if (onPerfEntry && onPerfEntry instanceof Function) {
+    import('web-vitals').then(({ getCLS, getFID, getFCP, getLCP, getTTFB }) => {
+      getCLS(onPerfEntry);
+      getFID(onPerfEntry);
+      getFCP(onPerfEntry);
+      getLCP(onPerfEntry);
+      getTTFB(onPerfEntry);
+    });
+  }
+};
+
+export default reportWebVitals;
+
+
+========== \client\src\setupTests.js ==========
+
+// jest-dom adds custom jest matchers for asserting on DOM nodes.
+// allows you to do things like:
+// expect(element).toHaveTextContent(/react/i)
+// learn more: https://github.com/testing-library/jest-dom
+import '@testing-library/jest-dom';
+
+
+========== \client\src\components\anomaly_detector.jsx ==========
+
+import { useState } from "react";
+import axios from "axios";
+
+export default function AnomalyDetector() {
+
+  const [form, setForm] = useState({
+    dur: 1,
+    spkts: 10,
+    dpkts: 10,
+    sbytes: 1000,
+    dbytes: 1000,
+    rate: 100
+  });
+
+  const [result, setResult] = useState(null);
+
+  const handleChange = (e) => {
+
+    setForm({
+      ...form,
+      [e.target.name]: Number(e.target.value)
+    });
+
+  };
+
+  const detect = async () => {
+
+    try {
+
+      const res = await axios.post(
+        "http://127.0.0.1:8000/anomaly-detect",
+        form
+      );
+
+      setResult(res.data);
+
+    } catch (err) {
+
+      console.error(err);
+
+      setResult({
+        error: "Backend not responding"
+      });
+
+    }
+
+  };
+
+  return (
+
+    <div className="card">
+
+      <h2>🚨 AI Anomaly Detector</h2>
+
+      <input
+        name="dur"
+        value={form.dur}
+        onChange={handleChange}
+        placeholder="Duration"
+      />
+
+      <br /><br />
+
+      <input
+        name="spkts"
+        value={form.spkts}
+        onChange={handleChange}
+        placeholder="Source Packets"
+      />
+
+      <br /><br />
+
+      <input
+        name="dpkts"
+        value={form.dpkts}
+        onChange={handleChange}
+        placeholder="Destination Packets"
+      />
+
+      <br /><br />
+
+      <input
+        name="sbytes"
+        value={form.sbytes}
+        onChange={handleChange}
+        placeholder="Source Bytes"
+      />
+
+      <br /><br />
+
+      <input
+        name="dbytes"
+        value={form.dbytes}
+        onChange={handleChange}
+        placeholder="Destination Bytes"
+      />
+
+      <br /><br />
+
+      <input
+        name="rate"
+        value={form.rate}
+        onChange={handleChange}
+        placeholder="Rate"
+      />
+
+      <br /><br />
+
+      <button onClick={detect}>
+        Detect Anomaly
+      </button>
+
+      <br /><br />
+
+      {result && (
+
+        <div>
+
+          <h3>Prediction</h3>
+
+          <p>
+            <b>Status:</b> {result.prediction}
+          </p>
+
+          <p>
+            <b>Risk Score:</b> {result.riskScore}
+          </p>
+
+          <p>
+            <b>Risk Level:</b> {result.riskLevel}
+          </p>
+
+        </div>
+
+      )}
+
+    </div>
+
+  );
+
+}
+
+========== \client\src\components\attack_flow.jsx ==========
+
+export default function AttackFlow() {
+  return (
+    <div>
+      <h3>Attack Flow</h3>
+      <p>🌍 Russia → 💀 Botnet → 🎯 Target Server</p>
+    </div>
+  );
+}
+
+========== \client\src\components\attack_graph.jsx ==========
+
+import { useEffect, useRef } from "react";
+import { Network } from "vis-network";
+import io from "socket.io-client";
+
+const socket = io("https://cyber-soc-1.onrender.com");
+
+export default function AttackGraph() {
+  const containerRef = useRef(null);
+
+  useEffect(() => {
+    socket.on("attack_graph", (graph) => {
+      const nodes = graph.nodes.map((n) => ({
+        id: n.id,
+        label: `${n.label}\n${n.group}`,
+        color:
+          n.group === "Ransomware"
+            ? "red"
+            : n.group === "Botnet"
+            ? "orange"
+            : "cyan",
+      }));
+
+      const edges = graph.edges.map((e) => ({
+        from: e.from,
+        to: e.to,
+        label: e.type,
+      }));
+
+      new Network(
+        containerRef.current,
+        { nodes, edges },
+        {
+          nodes: { shape: "dot", size: 16 },
+          physics: { enabled: true },
+        }
+      );
+    });
+  }, []);
+
+  return (
+    <div className="card">
+      <h2>🛰 Live Global Attack Correlation Graph</h2>
+      <div ref={containerRef} style={{ height: "500px" }} />
+    </div>
+  );
+}
+
+========== \client\src\components\attack_map.jsx ==========
+
+import { MapContainer, TileLayer, CircleMarker } from "react-leaflet";
+import "leaflet/dist/leaflet.css";
+
+export default function AttackMap({ data }) {
+
+  return (
+    <MapContainer center={[20, 78]} zoom={3} style={{ height: "400px" }}>
+      <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
+
+      {data.map((a, i) => (
+        <CircleMarker
+          key={i}
+          center={[a.lat, a.lon]}
+          radius={15}
+          pathOptions={{
+            color: a.severity === "HIGH" ? "red" : "orange"
+          }}
+        />
+      ))}
+    </MapContainer>
+  );
+}
+
+========== \client\src\components\chat_copilot.jsx ==========
+
+import { useState } from "react";
+import axios from "axios";
+
+export default function ChatCopilot() {
+  const [msg, setMsg] = useState("");
+  const [chat, setChat] = useState([]);
+
+  const ask = async () => {
+    const res = await axios.post("https://cyber-soc-1.onrender.com/copilot", {
+      threat_score: Math.floor(Math.random() * 100),
+    });
+
+    setChat([
+      ...chat,
+      {
+        q: msg,
+        a: `${res.data.summary} | ${res.data.recommendation}`,
+      },
+    ]);
+
+    setMsg("");
+  };
+
+  return (
+    <div className="card chat">
+      <h2>🧠 SOC GPT Copilot</h2>
+
+      <div className="chat-box">
+        {chat.map((c, i) => (
+          <div key={i} className="msg">
+            <p><b>You:</b> {c.q}</p>
+            <p><b>AI:</b> {c.a}</p>
+          </div>
+        ))}
+      </div>
+
+      <input
+        value={msg}
+        onChange={(e) => setMsg(e.target.value)}
+        placeholder="Ask: Why was this IP flagged?"
+      />
+      <button onClick={ask}>Ask</button>
+    </div>
+  );
+}
+
+========== \client\src\components\geomap.jsx ==========
+
+import { MapContainer, TileLayer, Marker, Popup } from "react-leaflet";
+import "leaflet/dist/leaflet.css";
+import { useEffect, useState } from "react";
+import axios from "axios";
+
+export default function GeoMap() {
+  const [data, setData] = useState([]);
+
+  useEffect(() => {
+    const load = async () => {
+      const res = await axios.get("https://cyber-soc-1.onrender.com/geo-attacks");
+      setData(res.data);
+    };
+
+    load();
+    const interval = setInterval(load, 5000);
+    return () => clearInterval(interval);
+  }, []);
+
+  return (
+    <div className="card">
+      <h2>🌍 Live Attack Map</h2>
+
+      <MapContainer center={[20, 78]} zoom={3} style={{ height: "400px" }}>
+        <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
+
+        {data.map((d, i) => (
+          <Marker key={i} position={[d.lat, d.lon]}>
+            <Popup>
+              IP: {d.ip} <br />
+              Score: {d.score}
+            </Popup>
+          </Marker>
+        ))}
+      </MapContainer>
+    </div>
+  );
+}
+
+========== \client\src\components\hackerconsole.jsx ==========
+
+export default function HackerConsole() {
+  return (
+    <div style={{ fontFamily: "monospace" }}>
+      <p>> SYSTEM ONLINE</p>
+      <p>> Monitoring global traffic...</p>
+      <p>> AI threat engine active</p>
+    </div>
+  );
+}
+
+========== \client\src\components\login.js ==========
+
+import { useState } from "react";
+import axios from "axios";
+
+export default function Login({ setToken }) {
+  const [username, setUser] = useState("");
+  const [password, setPass] = useState("");
+
+  const login = async () => {
+    const res = await axios.post("https://cyber-soc-1.onrender.com/login", {
+      username,
+      password,
+    });
+
+    setToken(res.data.token);
+    localStorage.setItem("token", res.data.token);
+  };
+
+  return (
+    <div className="card">
+      <h2>🔐 SOC Login</h2>
+
+      <input placeholder="username" onChange={(e) => setUser(e.target.value)} />
+      <input type="password" onChange={(e) => setPass(e.target.value)} />
+
+      <button onClick={login}>Login</button>
+    </div>
+  );
+}
+
+========== \client\src\components\threatchart.jsx ==========
+
+import { Line } from "react-chartjs-2";
+import {
+  Chart as ChartJS,
+  LineElement,
+  CategoryScale,
+  LinearScale,
+  PointElement,
+} from "chart.js";
+import { useEffect, useState } from "react";
+import axios from "axios";
+
+ChartJS.register(LineElement, CategoryScale, LinearScale, PointElement);
+
+export default function ThreatChart() {
+  const [chart, setChart] = useState(null);
+
+  useEffect(() => {
+    const load = async () => {
+      const res = await axios.get("https://cyber-soc-1.onrender.com/stats");
+
+      setChart({
+        labels: res.data.labels,
+        datasets: [
+          {
+            label: "Threat Score",
+            data: res.data.values,
+            borderColor: "red",
+            backgroundColor: "rgba(255,0,0,0.2)",
+          },
+        ],
+      });
+    };
+
+    load();
+  }, []);
+
+  return (
+    <div className="card">
+      <h2>📊 Threat Analytics</h2>
+      {chart && <Line data={chart} />}
+    </div>
+  );
+}
+
+========== \client\src\components\threat_feed.jsx ==========
+
+export default function ThreatFeed({ alerts }) {
+  return (
+    <div>
+      <h3>Live Feed</h3>
+      {alerts.map((a, i) => (
+        <div key={i} style={{ color: "red" }}>
+          {a.ip} - {a.severity}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+========== \client\src\components\world_heatmap.jsx ==========
+
+import { MapContainer, TileLayer, CircleMarker } from "react-leaflet";
+
+export default function WorldHeatMap({ attacks }) {
+
+  return (
+    <MapContainer center={[20, 0]} zoom={2} style={{ height: "500px" }}>
+      <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
+
+      {attacks.map((a, i) => (
+        <CircleMarker
+          key={i}
+          center={[a.lat, a.lon]}
+          radius={20 * (a.score / 100)}
+          pathOptions={{
+            color: a.score > 80 ? "red" : "orange",
+            fillOpacity: 0.6
+          }}
+        />
+      ))}
+    </MapContainer>
+  );
+}
+
+========== \client\src\services\api.js ==========
+
+import axios from "axios";
+
+const API = axios.create({
+  baseURL: "https://cyber-soc-1.onrender.com",
+});
+
+export default API;
+
+========== \client\src\services\socket.js ==========
+
+import { io } from "socket.io-client";
+
+const socket = io("https://cyber-soc-1.onrender.com");
+
+export default socket;
+
+========== \ml-service\analytics.py ==========
+
+def get_dashboard_stats():
+    return {
+        "total_alerts": 120,
+        "high_risk": 18,
+        "medium_risk": 45,
+        "low_risk": 57
+    }
+
+========== \ml-service\anomaly_model.py ==========
+
+import joblib
+import pandas as pd
+
+# -----------------------------
+# Load ML Model
+# -----------------------------
+model = joblib.load("model.pkl")
+
+# Load feature names
+feature_columns = joblib.load("feature_columns.pkl")
+
+# Load label encoders
+label_encoders = joblib.load("label_encoders.pkl")
+
+
+def detect_anomaly(data):
+    """
+    Predict whether network traffic is SAFE or MALICIOUS.
+
+    Input:
+    {
+        "dur": 1,
+        "proto": "tcp",
+        "service": "http",
+        ...
+    }
+    """
+
+    try:
+
+        row = {}
+
+        for feature in feature_columns:
+
+            value = data.get(feature, 0)
+
+            # Encode categorical values exactly like training
+            if feature in label_encoders:
+
+                encoder = label_encoders[feature]
+
+                try:
+                    value = encoder.transform([str(value)])[0]
+                except:
+                    value = 0
+
+            row[feature] = value
+
+        df = pd.DataFrame([row])
+
+        prediction = model.predict(df)[0]
+
+        confidence = 0
+
+        if hasattr(model, "predict_proba"):
+            confidence = float(max(model.predict_proba(df)[0]))
+
+        if prediction == 1:
+
+            risk = int(confidence * 100)
+
+            if risk < 70:
+                risk = 70
+
+            return {
+                "prediction": "MALICIOUS",
+                "riskScore": risk,
+                "riskLevel": "HIGH"
+            }
+
+        else:
+
+            risk = int((1 - confidence) * 40)
+
+            return {
+                "prediction": "SAFE",
+                "riskScore": risk,
+                "riskLevel": "SAFE"
+            }
+
+    except Exception as e:
+
+        return {
+            "prediction": "ERROR",
+            "riskScore": 0,
+            "riskLevel": str(e)
+        }
+
+========== \ml-service\app.py ==========
+
+from flask import Flask, request, jsonify
+from flask_cors import CORS
+from flask_socketio import SocketIO
+import pandas as pd
+import random
+import time
+import os
+
+from anomaly_model import detect_anomaly
+from co_pilot import analyze_incident
+
+app = Flask(__name__)
+CORS(app)
+
+socketio = SocketIO(
+    app,
+    cors_allowed_origins="*"
+)
+# ===========================================
+# HOME
+# ===========================================
+
+@app.route("/", methods=["GET"])
+def home():
+    return jsonify({
+        "project": "Cyber Threat Detection AI",
+        "status": "running",
+        "version": "2.0"
+    })
+
+
+# ===========================================
+# SINGLE THREAT ANALYSIS
+# ===========================================
+
+@app.route("/anomaly-detect", methods=["POST"])
+def anomaly_detect():
+
+    try:
+
+        data = request.json
+
+        # Default values for all model features
+        sample = {
+            "id": 1,
+            "dur": 0,
+            "proto": "tcp",
+            "service": "http",
+            "state": "CON",
+            "spkts": 10,
+            "dpkts": 10,
+            "sbytes": 1000,
+            "dbytes": 1000,
+            "rate": 100,
+            "sttl": 64,
+            "dttl": 64,
+            "sload": 0,
+            "dload": 0,
+            "sloss": 0,
+            "dloss": 0,
+            "sinpkt": 0,
+            "dinpkt": 0,
+            "sjit": 0,
+            "djit": 0,
+            "swin": 255,
+            "stcpb": 0,
+            "dtcpb": 0,
+            "dwin": 255,
+            "tcprtt": 0,
+            "synack": 0,
+            "ackdat": 0,
+            "smean": 0,
+            "dmean": 0,
+            "trans_depth": 0,
+            "response_body_len": 0,
+            "ct_srv_src": 0,
+            "ct_state_ttl": 0,
+            "ct_dst_ltm": 0,
+            "ct_src_dport_ltm": 0,
+            "ct_dst_sport_ltm": 0,
+            "ct_dst_src_ltm": 0,
+            "is_ftp_login": 0,
+            "ct_ftp_cmd": 0,
+            "ct_flw_http_mthd": 0,
+            "ct_src_ltm": 0,
+            "ct_srv_dst": 0,
+            "is_sm_ips_ports": 0
+        }
+
+        # Override defaults with values sent by frontend
+        sample.update(data)
+
+        result = detect_anomaly(sample)
+
+        return jsonify(result)
+
+    except Exception as e:
+
+        return jsonify({
+            "error": str(e)
+        }), 500
+        # ===========================================
+# CSV BATCH ANALYSIS
+# ===========================================
+
+@app.route("/analyze-csv", methods=["POST"])
+def analyze_csv():
+
+    try:
+
+        data = request.json
+
+        rows = data.get("rows", [])
+
+        if len(rows) == 0:
+            return jsonify({
+                "error": "No CSV data received"
+            }), 400
+
+        safe = 0
+        malicious = 0
+
+        results = []
+
+        for row in rows:
+
+            # Default values
+            sample = {
+                "id": 1,
+                "dur": 0,
+                "proto": "tcp",
+                "service": "http",
+                "state": "CON",
+                "spkts": 10,
+                "dpkts": 10,
+                "sbytes": 1000,
+                "dbytes": 1000,
+                "rate": 100,
+                "sttl": 64,
+                "dttl": 64,
+                "sload": 0,
+                "dload": 0,
+                "sloss": 0,
+                "dloss": 0,
+                "sinpkt": 0,
+                "dinpkt": 0,
+                "sjit": 0,
+                "djit": 0,
+                "swin": 255,
+                "stcpb": 0,
+                "dtcpb": 0,
+                "dwin": 255,
+                "tcprtt": 0,
+                "synack": 0,
+                "ackdat": 0,
+                "smean": 0,
+                "dmean": 0,
+                "trans_depth": 0,
+                "response_body_len": 0,
+                "ct_srv_src": 0,
+                "ct_state_ttl": 0,
+                "ct_dst_ltm": 0,
+                "ct_src_dport_ltm": 0,
+                "ct_dst_sport_ltm": 0,
+                "ct_dst_src_ltm": 0,
+                "is_ftp_login": 0,
+                "ct_ftp_cmd": 0,
+                "ct_flw_http_mthd": 0,
+                "ct_src_ltm": 0,
+                "ct_srv_dst": 0,
+                "is_sm_ips_ports": 0
+            }
+
+            sample.update(row)
+
+            prediction = detect_anomaly(sample)
+
+            if prediction["prediction"] == "SAFE":
+                safe += 1
+            else:
+                malicious += 1
+
+            results.append(prediction)
+
+        return jsonify({
+            "totalRecords": len(rows),
+            "safe": safe,
+            "malicious": malicious,
+            "results": results
+        })
+
+    except Exception as e:
+
+        return jsonify({
+            "error": str(e)
+        }), 500
+        # ===========================================
+# AI SOC COPILOT
+# ===========================================
+
+@app.route("/copilot", methods=["POST"])
+def copilot():
+
+    try:
+
+        data = request.json
+
+        # Run ML prediction first
+        prediction = detect_anomaly(data)
+
+        # Let the Copilot explain the prediction
+        result = analyze_incident(prediction)
+
+        return jsonify(result)
+
+    except Exception as e:
+
+        return jsonify({
+            "error": str(e)
+        }), 500
+
+
+# ===========================================
+# DASHBOARD STATS
+# ===========================================
+
+@app.route("/stats", methods=["GET"])
+def stats():
+
+    return jsonify({
+
+        "totalAlerts": random.randint(80, 150),
+
+        "safeTraffic": random.randint(1000, 3000),
+
+        "maliciousTraffic": random.randint(100, 500),
+
+        "highRisk": random.randint(10, 50)
+
+    })
+
+
+# ===========================================
+# LIVE ATTACK MAP
+# ===========================================
+
+@app.route("/geo-attacks", methods=["GET"])
+def geo_attacks():
+
+    attacks = [
+
+        {
+            "country": "India",
+            "lat": 20.5937,
+            "lon": 78.9629,
+            "risk": 35
+        },
+
+        {
+            "country": "United States",
+            "lat": 37.0902,
+            "lon": -95.7129,
+            "risk": 82
+        },
+
+        {
+            "country": "Russia",
+            "lat": 61.5240,
+            "lon": 105.3188,
+            "risk": 95
+        },
+
+        {
+            "country": "China",
+            "lat": 35.8617,
+            "lon": 104.1954,
+            "risk": 75
+        }
+
+    ]
+
+    return jsonify(attacks)
+
+
+# ===========================================
+# LIVE SOCKET ALERTS
+# ===========================================
+
+def generate_alert():
+
+    return {
+
+        "ip": f"192.168.1.{random.randint(1,255)}",
+
+        "severity": random.choice([
+            "LOW",
+            "MEDIUM",
+            "HIGH"
+        ]),
+
+        "message": random.choice([
+            "Port Scan Detected",
+            "Brute Force Attempt",
+            "Malware Activity",
+            "Normal Traffic",
+            "Suspicious Login"
+        ]),
+
+        "riskScore": random.randint(10,100)
+
+    }
+
+
+def background_alerts():
+
+    while True:
+
+        socketio.emit(
+            "threat_alert",
+            generate_alert()
+        )
+
+        socketio.sleep(5)
+
+
+@socketio.on("connect")
+def connected():
+
+    print("Client Connected")
+
+    socketio.start_background_task(background_alerts)
+
+
+# ===========================================
+# START SERVER
+# ===========================================
+
+if __name__ == "__main__":
+
+    PORT = int(os.environ.get("PORT", 8000))
+
+    socketio.run(
+
+        app,
+
+        host="0.0.0.0",
+
+        port=PORT,
+
+        debug=True
+
+    )
+
+========== \ml-service\auth.py ==========
+
+from flask import Blueprint, request, jsonify
+from werkzeug.security import generate_password_hash, check_password_hash
+from flask_jwt_extended import create_access_token
+from models import User
+from database import db
+
+auth_bp = Blueprint("auth", __name__)
+
+@auth_bp.route("/register", methods=["POST"])
+def register():
+
+    data = request.json
+
+    user = User(
+        username=data["username"],
+        email=data["email"],
+        password=generate_password_hash(data["password"]),
+        role=data.get("role", "analyst")
+    )
+
+    db.session.add(user)
+    db.session.commit()
+
+    return jsonify({"msg": "User created"})
+
+
+@auth_bp.route("/login", methods=["POST"])
+def login():
+
+    data = request.json
+
+    user = User.query.filter_by(email=data["email"]).first()
+
+    if not user:
+        return jsonify({"error": "User not found"}), 404
+
+    if not check_password_hash(user.password, data["password"]):
+        return jsonify({"error": "Invalid password"}), 401
+
+    token = create_access_token(
+        identity={
+            "email": user.email,
+            "role": user.role
+        }
+    )
+
+    return jsonify({
+        "token": token,
+        "role": user.role
+    })
+
+========== \ml-service\co_pilot.py ==========
+
+from memory_engine import remember, retrieve_memory
+
+
+def analyze_incident(data, question=None):
+
+    if question:
+
+        past = retrieve_memory(question)
+
+        if past:
+            return past
+
+    prediction = data.get("prediction", "SAFE")
+    risk = int(data.get("riskScore", 0))
+    level = data.get("riskLevel", "SAFE")
+
+    if prediction == "MALICIOUS":
+
+        answer = {
+
+            "prediction": prediction,
+
+            "riskScore": risk,
+
+            "riskLevel": level,
+
+            "summary": "High confidence malicious network activity detected.",
+
+            "reason": (
+                "The Random Forest model identified traffic patterns "
+                "that closely resemble known cyber attacks."
+            ),
+
+            "recommendation": [
+                "Block the source IP",
+                "Isolate the affected host",
+                "Enable deep packet inspection",
+                "Generate an incident report",
+                "Notify the SOC analyst immediately"
+            ]
+        }
+
+    else:
+
+        answer = {
+
+            "prediction": prediction,
+
+            "riskScore": risk,
+
+            "riskLevel": level,
+
+            "summary": "Network traffic appears normal.",
+
+            "reason": (
+                "The AI model did not detect characteristics that "
+                "match known malicious traffic."
+            ),
+
+            "recommendation": [
+                "Continue monitoring traffic",
+                "No immediate action required",
+                "Keep IDS/IPS enabled"
+            ]
+        }
+
+    remember(str(data), answer)
+
+    return answer
+
+========== \ml-service\co_relation.py ==========
+
+import time
+import random
+
+attack_graph = {
+    "nodes": [],
+    "edges": []
+}
+
+def generate_attack_event():
+    ips = [
+        "185.22.45.10",
+        "103.89.12.8",
+        "45.33.21.90",
+        "192.168.1.10"
+    ]
+
+    countries = ["Russia", "China", "USA", "India", "Brazil"]
+    attack_types = ["SQL Injection", "Botnet", "Phishing", "Ransomware"]
+
+    return {
+        "ip": random.choice(ips),
+        "country": random.choice(countries),
+        "attack": random.choice(attack_types),
+        "timestamp": time.time()
+    }
+
+
+def update_graph(event):
+    node = {
+        "id": event["ip"],
+        "label": event["country"],
+        "group": event["attack"]
+    }
+
+    if node not in attack_graph["nodes"]:
+        attack_graph["nodes"].append(node)
+
+    # create correlation edges (same attack type = linked)
+    for n in attack_graph["nodes"]:
+        if n["group"] == node["group"] and n["id"] != node["id"]:
+            edge = {
+                "from": node["id"],
+                "to": n["id"],
+                "type": node["group"]
+            }
+            if edge not in attack_graph["edges"]:
+                attack_graph["edges"].append(edge)
+
+    return attack_graph
+
+========== \ml-service\dark_web_feed.py ==========
+
+import random
+import time
+
+SOURCES = [
+    "Ransomware forum leak",
+    "Telegram hacker channel",
+    "Pastebin dump",
+    "TOR hidden service leak",
+]
+
+def generate_threat():
+    return {
+        "source": random.choice(SOURCES),
+        "indicator": f"192.168.{random.randint(0,255)}.{random.randint(0,255)}",
+        "type": random.choice(["Ransomware", "Phishing", "Botnet", "SQL Injection"]),
+        "severity": random.choice(["LOW", "MEDIUM", "HIGH", "CRITICAL"]),
+        "timestamp": time.time()
+    }
+
+========== \ml-service\database.py ==========
+
+import os
+from flask_sqlalchemy import SQLAlchemy
+
+db = SQLAlchemy()
+
+def init_db(app):
+
+    # =========================
+    # GET DATABASE URL
+    # =========================
+    db_url = os.getenv("DATABASE_URL")
+
+    # =========================
+    # FALLBACK (LOCAL RUN SAFE)
+    # =========================
+    if not db_url:
+        db_url = "sqlite:///soc.db"
+
+    # =========================
+    # FIX FOR RENDER POSTGRES
+    # =========================
+    if db_url.startswith("postgres://"):
+        db_url = db_url.replace("postgres://", "postgresql://")
+
+    # =========================
+    # APPLY CONFIG
+    # =========================
+    app.config["SQLALCHEMY_DATABASE_URI"] = db_url
+    app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
+
+    db.init_app(app)
+
+    with app.app_context():
+        db.create_all()
+
+========== \ml-service\geoip.py ==========
+
+import requests
+
+def get_geo(ip):
+
+    try:
+        res = requests.get(f"http://ip-api.com/json/{ip}")
+        data = res.json()
+
+        return {
+            "country": data.get("country"),
+            "lat": data.get("lat"),
+            "lon": data.get("lon")
+        }
+
+    except:
+        return {
+            "country": "Unknown",
+            "lat": 0,
+            "lon": 0
+        }
+
+========== \ml-service\geomap.py ==========
+
+import { MapContainer, TileLayer, Marker, Popup } from "react-leaflet";
+
+export default function GeoMap({ alerts }) {
+  return (
+    <MapContainer center={[20, 78]} zoom={2} style={{ height: "100%" }}>
+      <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
+
+      {alerts.map((a, i) => (
+        <Marker key={i} position={[20 + i, 78 + i]}>
+          <Popup>
+            IP: {a.ip} <br />
+            Severity: {a.severity}
+          </Popup>
+        </Marker>
+      ))}
+    </MapContainer>
+  );
+}
+
+========== \ml-service\geo_engine.py ==========
+
+def get_geo_risk(data):
+    score = data.get("threat_score", 0)
+
+    if score > 80:
+        return {
+            "country": "Russia",
+            "risk": "HIGH"
+        }
+    elif score > 50:
+        return {
+            "country": "USA",
+            "risk": "MEDIUM"
+        }
+
+    return {
+        "country": "India",
+        "risk": "LOW"
+    }
+
+========== \ml-service\main.py ==========
+
+import pandas as pd
+
+df = pd.read_csv("dataset/UNSW_NB15.csv")
+
+print("Dataset loaded successfully")
+print(df.head())
+print(df.shape)
+
+========== \ml-service\memory_engine.py ==========
+
+memory_store = []
+
+def remember(query, response):
+    memory_store.append({"q": query, "a": response})
+
+def retrieve_memory(query):
+    for item in memory_store[::-1]:
+        if query.lower() in item["q"].lower():
+            return item["a"]
+    return None
+
+========== \ml-service\models.py ==========
+
+import pickle
+import numpy as np
+
+model = pickle.load(open("model.pkl", "rb"))
+
+def predict_malware(features):
+    """
+    features = [packet_size, duration, ports, flags]
+    """
+    arr = np.array(features).reshape(1, -1)
+    pred = model.predict(arr)[0]
+
+    return {
+        "prediction": "MALICIOUS" if pred == 1 else "SAFE",
+        "confidence": float(model.predict_proba(arr)[0][1]) if hasattr(model, "predict_proba") else None
+    }
+
+========== \ml-service\render.yaml ==========
+
+services:
+  - type: web
+    name: soc-backend
+    env: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: python app.py
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET_KEY
+        sync: false
+      - key: SECRET_KEY
+        sync: false
+
+========== \ml-service\report_generator.py ==========
+
+from reportlab.platypus import SimpleDocTemplate, Paragraph
+from reportlab.lib.styles import getSampleStyleSheet
+
+def generate_pdf(alert):
+    file = f"report_{alert['ip']}.pdf"
+    doc = SimpleDocTemplate(file)
+
+    styles = getSampleStyleSheet()
+    content = []
+
+    content.append(Paragraph("SOC INCIDENT REPORT", styles["Title"]))
+    content.append(Paragraph(f"IP: {alert['ip']}", styles["Normal"]))
+    content.append(Paragraph(f"Severity: {alert['severity']}", styles["Normal"]))
+    content.append(Paragraph(f"Details: {alert['message']}", styles["Normal"]))
+
+    doc.build(content)
+
+    return file
+
+========== \ml-service\requirements.txt ==========
+
+Flask
+Flask-Cors
+Flask-SocketIO
+eventlet
+numpy
+scikit-learn
+joblib
+python-dotenv
+gunicorn
+
+========== \ml-service\role_guard.py ==========
+
+from flask_jwt_extended import get_jwt
+
+def is_admin():
+    claims = get_jwt()
+    return claims.get("role") == "admin"
+
+========== \ml-service\threat_engine.py ==========
+
+def analyze_csv(df):
+
+    rows = len(df)
+
+    score = min(100, rows // 50)
+
+    if score > 80:
+        level = "HIGH"
+    elif score > 50:
+        level = "MEDIUM"
+    else:
+        level = "LOW"
+
+    return {
+        "records": rows,
+        "threat_score": score,
+        "threat_level": level,
+        "message": "AI analysis completed"
+    }
+
+========== \ml-service\threat_intel.py ==========
+
+import requests
+import os
+
+ABUSEIPDB_KEY = os.getenv("ABUSEIPDB_KEY")
+
+def check_ip_reputation(ip):
+    url = "https://api.abuseipdb.com/api/v2/check"
+
+    headers = {
+        "Key": ABUSEIPDB_KEY,
+        "Accept": "application/json"
+    }
+
+    params = {
+        "ipAddress": ip,
+        "maxAgeInDays": 90
+    }
+
+    res = requests.get(url, headers=headers, params=params)
+    data = res.json()
+
+    if "data" not in data:
+        return {"risk": "unknown"}
+
+    score = data["data"]["abuseConfidenceScore"]
+
+    return {
+        "ip": ip,
+        "risk_score": score,
+        "country": data["data"].get("countryCode"),
+        "isp": data["data"].get("isp")
+    }
+
+========== \ml-service\train_autoencoder.py ==========
+
+import numpy as np
+import pandas as pd
+from sklearn.preprocessing import MinMaxScaler
+import joblib
+from tensorflow.keras import layers, models
+
+# --------------------------
+# SAMPLE NORMAL DATA (SOC FEATURES)
+# [packet_size, login_attempts, request_rate, geo_risk]
+# --------------------------
+data = pd.DataFrame([
+    [120, 2, 5, 0.1],
+    [150, 1, 3, 0.2],
+    [100, 2, 4, 0.0],
+    [130, 1, 2, 0.1],
+    [110, 3, 6, 0.2],
+])
+
+# --------------------------
+# SCALE DATA
+# --------------------------
+scaler = MinMaxScaler()
+X = scaler.fit_transform(data)
+
+joblib.dump(scaler, "scaler.save")
+
+# --------------------------
+# AUTOENCODER MODEL
+# --------------------------
+model = models.Sequential([
+    layers.Input(shape=(4,)),
+
+    layers.Dense(8, activation="relu"),
+    layers.Dense(3, activation="relu"),   # compressed representation
+
+    layers.Dense(8, activation="relu"),
+    layers.Dense(4, activation="sigmoid")
+])
+
+model.compile(optimizer="adam", loss="mse")
+
+model.fit(X, X, epochs=50, verbose=1)
+
+model.save("autoencoder.h5")
+
+print("✅ Model trained and saved")
+
+========== \ml-service\train_model.py ==========
+
+import pandas as pd
+import joblib
+
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import LabelEncoder
+from sklearn.metrics import accuracy_score
+
+# =====================================
+# LOAD DATASET
+# =====================================
+
+df = pd.read_csv("dataset/UNSW_NB15.csv")
+
+print("Dataset Shape:", df.shape)
+
+# =====================================
+# CLEAN DATA
+# =====================================
+
+df = df.replace([float("inf"), -float("inf")], 0)
+df = df.fillna(0)
+
+# =====================================
+# ENCODE CATEGORICAL COLUMNS
+# =====================================
+
+label_encoders = {}
+
+for col in df.select_dtypes(include=["object"]).columns:
+
+    le = LabelEncoder()
+
+    df[col] = le.fit_transform(df[col].astype(str))
+
+    label_encoders[col] = le
+
+# =====================================
+# TARGET
+# =====================================
+
+y = df["label"]
+
+# =====================================
+# REMOVE OUTPUT COLUMNS
+# =====================================
+
+drop_columns = ["label"]
+
+if "attack_cat" in df.columns:
+    drop_columns.append("attack_cat")
+
+X = df.drop(columns=drop_columns)
+
+# =====================================
+# SAVE FEATURE NAMES
+# =====================================
+
+joblib.dump(X.columns.tolist(), "feature_columns.pkl")
+
+# =====================================
+# SAVE LABEL ENCODERS
+# =====================================
+
+joblib.dump(label_encoders, "label_encoders.pkl")
+
+# =====================================
+# TRAIN / TEST SPLIT
+# =====================================
+
+X_train, X_test, y_train, y_test = train_test_split(
+    X,
+    y,
+    test_size=0.2,
+    random_state=42,
+    stratify=y
+)
+
+# =====================================
+# TRAIN MODEL
+# =====================================
+
+model = RandomForestClassifier(
+    n_estimators=200,
+    random_state=42,
+    n_jobs=-1
+)
+
+model.fit(X_train, y_train)
+
+# =====================================
+# EVALUATE
+# =====================================
+
+pred = model.predict(X_test)
+
+accuracy = accuracy_score(y_test, pred)
+
+print(f"\nModel Accuracy : {accuracy*100:.2f}%")
+
+# =====================================
+# SAVE MODEL
+# =====================================
+
+joblib.dump(model, "model.pkl")
+
+print("\nModel saved successfully.")
+print("feature_columns.pkl saved.")
+print("label_encoders.pkl saved.")
+print("Training completed successfully.")
+
+========== \server\index.js ==========
+
+const express = require("express");
+const axios = require("axios");
+const cors = require("cors");
+
+const app = express();
+
+app.use(cors());
+app.use(express.json({ limit: "50mb" }));
+
+app.get("/", (req, res) => {
+  res.send("Cyber Threat Detection Backend Running");
+});
+
+// Single Prediction
+app.post("/analyze", async (req, res) => {
+  try {
+    const response = await axios.post(
+      "http://127.0.0.1:8000/predict",
+      req.body
+    );
+
+    res.json(response.data);
+
+  } catch (error) {
+
+    res.status(500).json({
+      error: error.message
+    });
+
+  }
+});
+
+// CSV Batch Analysis
+app.post("/analyze-csv", async (req, res) => {
+  try {
+
+    const response = await axios.post(
+      "http://127.0.0.1:8000/analyze_csv",
+      req.body
+    );
+
+    res.json(response.data);
+
+  } catch (error) {
+
+    res.status(500).json({
+      error: error.message
+    });
+
+  }
+});
+
+app.listen(5000, () => {
+  console.log("Backend running on port 5000");
+});
+
+========== \server\package.json ==========
+
+{
+  "name": "server",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "axios": "^1.16.1",
+    "cors": "^2.8.6",
+    "express": "^5.2.1"
+  }
+}
+
+
+========== \server\render.yaml ==========
+
+services:
+  - type: web
+    name: soc-backend
+    env: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: python app.py
+
+========== \server\.github\deploy.yml ==========
+
+name: Deploy SOC App
+
+on:
+  push:
+    branches: [ "main" ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v3
+
+      - name: Install Backend
+        run: |
+          cd backend
+          pip install -r requirements.txt
+
+      - name: Build Frontend
+        run: |
+          cd frontend
+          npm install
+          npm run build
