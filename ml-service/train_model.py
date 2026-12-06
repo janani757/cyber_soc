@@ -1,37 +1,110 @@
 import pandas as pd
-from sklearn.model_selection import train_test_split
-from sklearn.preprocessing import LabelEncoder
-from sklearn.ensemble import RandomForestClassifier
 import joblib
 
-# ---------------- LOAD DATA ----------------
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import LabelEncoder
+from sklearn.metrics import accuracy_score
+
+# =====================================
+# LOAD DATASET
+# =====================================
+
 df = pd.read_csv("dataset/UNSW_NB15.csv")
 
-print("Dataset shape:", df.shape)
+print("Dataset Shape:", df.shape)
 
-# ---------------- CLEAN ----------------
+# =====================================
+# CLEAN DATA
+# =====================================
+
 df = df.replace([float("inf"), -float("inf")], 0)
 df = df.fillna(0)
 
-# ---------------- ENCODE CATEGORICAL ----------------
-for col in df.select_dtypes(include=["object"]).columns:
-    if col != "label":
-        le = LabelEncoder()
-        df[col] = le.fit_transform(df[col].astype(str))
+# =====================================
+# ENCODE CATEGORICAL COLUMNS
+# =====================================
 
-# ---------------- SPLIT ----------------
-X = df.drop("label", axis=1)
+label_encoders = {}
+
+for col in df.select_dtypes(include=["object"]).columns:
+
+    le = LabelEncoder()
+
+    df[col] = le.fit_transform(df[col].astype(str))
+
+    label_encoders[col] = le
+
+# =====================================
+# TARGET
+# =====================================
+
 y = df["label"]
 
+# =====================================
+# REMOVE OUTPUT COLUMNS
+# =====================================
+
+drop_columns = ["label"]
+
+if "attack_cat" in df.columns:
+    drop_columns.append("attack_cat")
+
+X = df.drop(columns=drop_columns)
+
+# =====================================
+# SAVE FEATURE NAMES
+# =====================================
+
+joblib.dump(X.columns.tolist(), "feature_columns.pkl")
+
+# =====================================
+# SAVE LABEL ENCODERS
+# =====================================
+
+joblib.dump(label_encoders, "label_encoders.pkl")
+
+# =====================================
+# TRAIN / TEST SPLIT
+# =====================================
+
 X_train, X_test, y_train, y_test = train_test_split(
-    X, y, test_size=0.2, random_state=42
+    X,
+    y,
+    test_size=0.2,
+    random_state=42,
+    stratify=y
 )
 
-# ---------------- MODEL ----------------
-model = RandomForestClassifier(n_estimators=100, random_state=42)
+# =====================================
+# TRAIN MODEL
+# =====================================
+
+model = RandomForestClassifier(
+    n_estimators=200,
+    random_state=42,
+    n_jobs=-1
+)
+
 model.fit(X_train, y_train)
 
-# ---------------- SAVE ----------------
+# =====================================
+# EVALUATE
+# =====================================
+
+pred = model.predict(X_test)
+
+accuracy = accuracy_score(y_test, pred)
+
+print(f"\nModel Accuracy : {accuracy*100:.2f}%")
+
+# =====================================
+# SAVE MODEL
+# =====================================
+
 joblib.dump(model, "model.pkl")
 
-print("🔥 Model trained & saved successfully")
+print("\nModel saved successfully.")
+print("feature_columns.pkl saved.")
+print("label_encoders.pkl saved.")
+print("Training completed successfully.")

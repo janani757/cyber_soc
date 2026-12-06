@@ -1,2 +1,24 @@
 .vercel
 .env*
+
+# Python
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+
+# Backups
+backup_soc_*/
+client/src/functional_backup_*/
+client/src/soc_backup_*/
+
+# Node
+node_modules/
+client/node_modules/
+client/build/
+
+# Environment secrets
+.env
+.env.*
+!.env.example
+
