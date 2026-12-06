@@ -1,9 +1,10 @@
 Flask
 Flask-Cors
 Flask-SocketIO
-eventlet
 numpy
+pandas
 scikit-learn
 joblib
 python-dotenv
 gunicorn
+simple-websocket
