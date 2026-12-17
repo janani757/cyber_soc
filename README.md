@@ -6,7 +6,22 @@ A full-stack Security Operations Center (SOC) dashboard designed to monitor susp
 
 | Component | Platform | URL |
 |---|---|---|
-| Frontend Dashboard | Vercel | Add verified Vercel URL |
+| Frontend Dashboard | Vercel | ## 🚀 Live Deployment
+
+| **Component**      | **Platform** | **URL** |
+| ------------------ | ------------ | ------- |
+| Frontend Dashboard | Vercel | [https://cyber-soc-q3ty-rho.vercel.app/](https://cyber-soc-q3ty-rho.vercel.app/) |
+| Backend / ML API   | Render | [https://cyber-soc-1.onrender.com](https://cyber-soc-1.onrender.com) |
+
+## ✨ Key Features
+
+- Real-time Cyber Threat Detection
+- Machine Learning-Based Anomaly Detection
+- Interactive Security Operations Dashboard
+- Threat Analytics and Visualization
+- CSV-Based Security Analysis
+- Interactive Cyber Threat Map
+- Backend API Integration|
 | Backend / ML API | Render | https://cyber-soc-1.onrender.com |
 
 ## ✨ Key Features
